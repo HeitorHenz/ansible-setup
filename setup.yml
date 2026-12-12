@@ -130,7 +130,24 @@
         - .config/zed/settings.json
       register: stow_conflicts
 
-    - name: Remove conflicting files if they are real files (not links)
+    - name: Create backup directories for conflicting files
+      ansible.builtin.file:
+        path: "{{ home_dir }}/.dotfiles-stow-backup/{{ item.item | dirname }}"
+        state: directory
+        mode: "0700"
+      loop: "{{ stow_conflicts.results }}"
+      when: item.stat.exists and item.stat.isreg and not item.stat.islnk
+
+    - name: Back up conflicting files before removing them
+      ansible.builtin.copy:
+        src: "{{ home_dir }}/{{ item.item }}"
+        dest: "{{ home_dir }}/.dotfiles-stow-backup/{{ item.item }}"
+        remote_src: true
+        mode: preserve
+      loop: "{{ stow_conflicts.results }}"
+      when: item.stat.exists and item.stat.isreg and not item.stat.islnk
+
+    - name: Remove conflicting files (already backed up)
       ansible.builtin.file:
         path: "{{ home_dir }}/{{ item.item }}"
         state: absent
