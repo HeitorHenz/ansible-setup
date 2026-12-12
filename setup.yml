@@ -125,6 +125,8 @@
         - .bashrc
         - .bash_profile
         - .config/hypr/hyprland.conf
+        - .config/hypr/hyprland.lua
+        - .config/hypr/dms/hyprland.lua
         - .config/zed/settings.json
       register: stow_conflicts
 
@@ -133,7 +135,7 @@
         path: "{{ home_dir }}/{{ item.item }}"
         state: absent
       loop: "{{ stow_conflicts.results }}"
-      when: item.stat.exists and not item.stat.islnk
+      when: item.stat.exists and item.stat.isreg and not item.stat.islnk
 
     - name: Find all dotfile directories
       ansible.builtin.find:
